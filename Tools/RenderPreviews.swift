@@ -184,7 +184,7 @@ struct RenderPreviews {
             let size = sizes[name]!
             panelImage.draw(in: NSRect(x: x, y: sheetSize.height - 60 - size.height, width: size.width, height: size.height))
         }
-        let iconURL = URL(fileURLWithPath: ".build/AppIcon.iconset/icon_512x512@2x.png")
+        let iconURL = URL(fileURLWithPath: ProcessInfo.processInfo.environment["QUIETLOCK_PREVIEW_ICON"] ?? "QuietLock/AppIcon.icns")
         if let icon = NSImage(contentsOf: iconURL) {
             icon.draw(in: NSRect(x: 794, y: sheetSize.height - 328, width: 278, height: 278))
         }

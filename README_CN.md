@@ -95,16 +95,26 @@
 
 ```sh
 bash scripts/test.sh          # 单元测试（使用模拟服务，不修改本机设置）
-bash scripts/build.sh         # 通用版应用 → .build/QuietLock.app（临时签名）
+bash scripts/build.sh         # 通用版应用 → .build/artifacts.noindex/QuietLock.app（临时签名）
 bash scripts/package-dmg.sh   # 拖动安装 DMG → dist/QuietLock.dmg + .sha256
-bash scripts/preview.sh       # 渲染面板各状态 → .build/previews/{en,zh-Hans}/（需先运行 build.sh）
+bash scripts/preview.sh       # 渲染面板各状态 → .build/artifacts.noindex/previews/{en,zh-Hans}/（需先运行 build.sh）
 ```
 
-也可以用 Xcode 打开 `QuietLock.xcodeproj`，运行 **QuietLock** scheme。
+先运行 `python3 scripts/build_isolation.py prepare`，再用 Xcode 打开 `QuietLock.xcodeproj`，运行 **QuietLock** scheme。本机工作区使用隔离缓存，共享 scheme 会在构建、测试和调试结束后清理临时应用注册。
 
 - 单元测试使用模拟执行器和存储，另有两项只读检查会读取本机实际的 `pmset` 和屏保设置。
-- `package-dmg.sh` 需要 Python 3.10+。首次运行会把固定版本的 `dmgbuild`、`ds-store`、`mac-alias` 安装到 `.build/dmg-venv/`，仅用于打包。已有最新的 `.build/QuietLock.app` 时，可加 `--skip-build` 跳过编译。
-- 应用图标与菜单栏图标共用同一份矢量母版（`QuietLock/BrandMark.swift`），源文件更新后 `build.sh` 会自动重新生成 `AppIcon.icns`。
+- `package-dmg.sh` 需要 Python 3.10+。首次运行会把固定版本的 `dmgbuild`、`ds-store`、`mac-alias` 安装到 `.build/artifacts.noindex/dmg-venv/`，仅用于打包。已有最新的 `.build/artifacts.noindex/QuietLock.app` 时，可加 `--skip-build` 跳过编译。
+- 应用图标与菜单栏图标共用同一份矢量母版（`QuietLock/BrandMark.swift`），源文件更新后 `build.sh` 会在 `.build/artifacts.noindex/` 生成图标，复制到暂存 App 后再签名，不改写仓库中的图标资源。
+
+构建、测试、预览和打包中间产物统一位于 `.build/artifacts.noindex/`。脚本在正常结束及失败时，按项目路径清理临时 App 的 LaunchServices 注册；`dist/` 只保留 DMG 和校验文件，正式使用从 DMG 拖入 `/Applications` 安装。
+
+```sh
+python3 scripts/build_isolation.py status
+python3 scripts/build_isolation.py cleanup --dry-run
+python3 scripts/build_isolation.py cleanup
+```
+
+通用脚本可通过 `--root /path/to/project` 复用到其他工程，不删除 App，不重置系统索引。直接运行开发副本可能暂时重新注册，退出后可手动执行 `cleanup`；搜索工具可能需要重新打开才能刷新缓存。
 
 如需以自己的名义分发，请设置自己的 bundle identifier，使用 Developer ID 签名并完成公证。
 

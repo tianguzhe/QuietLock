@@ -6,8 +6,9 @@ set -uo pipefail
 
 QUIETLOCK_TITLE="$1"
 shift
-QUIETLOCK_LOG=$(mktemp)
-trap 'rm -f "$QUIETLOCK_LOG"' EXIT
+QUIETLOCK_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+python3 "$QUIETLOCK_ROOT/scripts/build_isolation.py" prepare --root "$QUIETLOCK_ROOT" >/dev/null || exit $?
+QUIETLOCK_LOG=$(mktemp "$QUIETLOCK_ROOT/.build/artifacts.noindex/logs/ci.XXXXXX.log")
 
 "$@" 2>&1 | tee "$QUIETLOCK_LOG"
 QUIETLOCK_STATUS=${PIPESTATUS[0]}

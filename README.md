@@ -95,16 +95,26 @@ Requires macOS 14 or later and Xcode 15 or later. No third-party dependencies.
 
 ```sh
 bash scripts/test.sh          # unit tests (mocked services; no settings are changed)
-bash scripts/build.sh         # universal app → .build/QuietLock.app (ad-hoc signed)
+bash scripts/build.sh         # universal app → .build/artifacts.noindex/QuietLock.app (ad-hoc signed)
 bash scripts/package-dmg.sh   # drag-to-install DMG → dist/QuietLock.dmg + .sha256
-bash scripts/preview.sh       # render panel states → .build/previews/{en,zh-Hans}/ (run build.sh first)
+bash scripts/preview.sh       # render panel states → .build/artifacts.noindex/previews/{en,zh-Hans}/ (run build.sh first)
 ```
 
-You can also open `QuietLock.xcodeproj` in Xcode and run the **QuietLock** scheme.
+Run `python3 scripts/build_isolation.py prepare` before opening `QuietLock.xcodeproj` in Xcode, then run the **QuietLock** scheme. Its local DerivedData location and shared scheme cleanup hooks keep development apps isolated.
 
 - The unit tests use mock executors and stores. Two read-only checks also read the live `pmset` and screen saver values.
-- `package-dmg.sh` needs Python 3.10+. On first run it installs pinned versions of `dmgbuild`, `ds-store` and `mac-alias` into `.build/dmg-venv/`; they are used only for packaging. Pass `--skip-build` to reuse an up-to-date `.build/QuietLock.app`.
-- The app icon and the menu bar icon share one vector master (`QuietLock/BrandMark.swift`). `build.sh` regenerates `AppIcon.icns` when its sources change.
+- `package-dmg.sh` needs Python 3.10+. On first run it installs pinned versions of `dmgbuild`, `ds-store` and `mac-alias` into `.build/artifacts.noindex/dmg-venv/`; they are used only for packaging. Pass `--skip-build` to reuse an up-to-date `.build/artifacts.noindex/QuietLock.app`.
+- The app icon and the menu bar icon share one vector master (`QuietLock/BrandMark.swift`). `build.sh` regenerates the icon under `.build/artifacts.noindex/` and copies it into the staged app before signing, without rewriting checked-in artwork.
+
+All build, test, preview and packaging output stays under `.build/artifacts.noindex/`. Scripts clean up only this project's temporary LaunchServices registrations, including on failure. `dist/` contains only the DMG and checksum; install the normal app from that DMG into `/Applications`.
+
+```sh
+python3 scripts/build_isolation.py status
+python3 scripts/build_isolation.py cleanup --dry-run
+python3 scripts/build_isolation.py cleanup
+```
+
+The helper is reusable with `--root /path/to/project`. It does not delete apps or reset system-wide indexing. Directly running a development app may temporarily register it again; quit it and run `cleanup` afterward. Search tools may need a refresh before stale entries disappear.
 
 For distribution under your own name, set your bundle identifier, sign with a Developer ID and notarize the app.
 
