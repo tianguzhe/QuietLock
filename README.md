@@ -142,6 +142,7 @@ docs/                       Icon and screenshots (en/, zh-Hans/)
 
 ## Changelog
 
+- **1.5** — Input source lock: keeps the chosen keyboard input source and switches back when it changes. The panel is now 344 × 494 pt.
 - **1.4.2** — English DMG installer window and volume name.
 - **1.4.1** — English and Simplified Chinese UI that follows the system language; the app name is QuietLock.
 - **1.4** — Authorize once per launch, revoked on quit. Prominent status callout with a one-click screen saver fix. Accepts string-typed `idleTime` values. Keeps external-change warnings when the panel opens.
