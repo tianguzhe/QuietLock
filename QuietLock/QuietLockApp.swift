@@ -17,6 +17,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     private let popover = NSPopover()
     private let model = PowerSettingsModel()
     private let screenSaver = ScreenSaverSettingsModel()
+    private let inputSource = InputSourceLockModel()
     private var workspaceObservers: [NSObjectProtocol] = []
     private var refreshTimer: Timer?
 
@@ -33,10 +34,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
             button.setAccessibilityLabel(localized("QuietLock, display sleep timer", "静锁，自动锁屏时间"))
         }
 
+        inputSource.start()
+
         popover.behavior = .transient
         popover.animates = true
         popover.delegate = self
-        let controller = NSHostingController(rootView: QuietLockPanel(model: model, screenSaver: screenSaver))
+        let controller = NSHostingController(rootView: QuietLockPanel(model: model, screenSaver: screenSaver, inputSource: inputSource))
         controller.sizingOptions = [.preferredContentSize]
         controller.safeAreaRegions = []
         controller.preferredContentSize = QuietLockPanel.size
@@ -78,6 +81,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         guard let button = statusItem.button, !popover.isShown else { return }
         popover.animates = !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
         NSApp.activate(ignoringOtherApps: true)
+        inputSource.refresh()
         popover.contentSize = QuietLockPanel.size
         popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
         popover.contentViewController?.view.window?.makeKey()
@@ -88,6 +92,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     }
 
     private func refreshInBackground() async {
+        inputSource.refresh()
         await model.refreshInBackground()
         await screenSaver.refreshInBackground()
     }

@@ -13,7 +13,8 @@ xcrun swiftc -parse-as-library -target arm64-apple-macosx14.0 \
     -module-cache-path "$QUIETLOCK_BUILD/swift-cache" \
     -I "$QUIETLOCK_PRODUCTS" \
     QuietLock/BrandMark.swift QuietLock/TimeDial.swift QuietLock/VisualEffectView.swift \
-    QuietLock/PresetSlider.swift QuietLock/ScreenSaverControls.swift QuietLock/QuietLockPanel.swift \
+    QuietLock/PresetSlider.swift QuietLock/ScreenSaverControls.swift QuietLock/InputSourceControls.swift \
+    QuietLock/QuietLockPanel.swift \
     Tools/RenderPreviews.swift "$QUIETLOCK_PRODUCTS/QuietLockCore.o" \
     -o "$QUIETLOCK_BUILD/RenderPreviews"
 # Override UI language for each preview process only.

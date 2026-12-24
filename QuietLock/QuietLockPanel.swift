@@ -3,11 +3,12 @@ import QuietLockCore
 import SwiftUI
 
 struct QuietLockPanel: View {
-    static let size = NSSize(width: 344, height: 420)
+    static let size = NSSize(width: 344, height: 494)
     enum Page { case controls, help }
 
     @ObservedObject var model: PowerSettingsModel
     @ObservedObject var screenSaver: ScreenSaverSettingsModel
+    let inputSource: InputSourceLockModel
     @AppStorage("hasReadLockGuidance") private var hasReadLockGuidance = false
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -16,9 +17,11 @@ struct QuietLockPanel: View {
     @State private var submitted: LockPreset?
     @State private var page: Page
 
-    init(model: PowerSettingsModel, screenSaver: ScreenSaverSettingsModel, initialPage: Page = .controls) {
+    init(model: PowerSettingsModel, screenSaver: ScreenSaverSettingsModel, inputSource: InputSourceLockModel,
+         initialPage: Page = .controls) {
         self.model = model
         self.screenSaver = screenSaver
+        self.inputSource = inputSource
         _page = State(initialValue: initialPage)
     }
 
@@ -62,6 +65,10 @@ struct QuietLockPanel: View {
                 .padding(.horizontal, 16)
 
             ScreenSaverControls(model: screenSaver, isEnabled: !model.isApplying)
+                .padding(.horizontal, 16)
+                .padding(.top, 10)
+
+            InputSourceControls(model: inputSource)
                 .padding(.horizontal, 16)
                 .padding(.top, 10)
 
@@ -310,6 +317,9 @@ struct QuietLockPanel: View {
                 helpSection(localized("Screen saver and settings", "屏保与设置保留"), symbol: "sparkles.tv",
                     text: localized("Turning the screen saver on restores its delay, or 20 minutes. Quitting only ends keep-awake; settings stay.",
                                     "开启屏保恢复原等待时间，无记录时为 20 分钟。退出静锁只结束保持唤醒，已写入的设置仍保留。"))
+                helpSection(localized("Input source lock", "输入法锁定"), symbol: "keyboard",
+                    text: localized("Switches back whenever the input source changes, while QuietLock runs. Password fields are left to macOS.",
+                                    "静锁运行期间，输入法被切换时自动切回锁定项。密码输入框仍由系统控制。"))
             }
 
             Spacer(minLength: 10)

@@ -27,6 +27,7 @@ Set when your Mac's display goes to sleep — 1, 5, 10, 15, 30 minutes or never 
 - **Applies to every power source** — battery, AC and supported UPS profiles are set together, then read back and verified.
 - **Never means never** — choosing ∞ also holds a native keep-awake assertion while QuietLock runs.
 - **Automatic screen saver switch** — turn the idle screen saver off; turning it back on restores your previous delay.
+- **Input source lock** — keep one keyboard input source; when an app, macOS or a stray shortcut switches it, QuietLock switches back.
 - **Clear warnings** — if the screen saver could still lock your Mac while display sleep is set to never, the panel says so and offers a one-click fix.
 - **Stays in sync** — re-reads the real settings every 15 seconds and on wake or unlock, and reports changes made elsewhere instead of silently overwriting them.
 - **Authorize once per launch** — one administrator prompt per launch, no further prompts until you quit.
@@ -71,10 +72,12 @@ To update, quit the running copy first, then replace it in Applications.
 | Time slider | `pmset -a displaysleep <minutes>` | Applied to all power sources, then re-read with `pmset -g custom`. |
 | ∞ (never) | `displaysleep 0` + IOKit `PreventUserIdleDisplaySleep` | The assertion prevents idle display and system sleep while QuietLock runs and is released when it quits. |
 | Automatic screen saver | `com.apple.screensaver` → `idleTime` (current user, current host) | Writing `0` disables it; the previous delay is saved and restored (20 minutes if none was recorded). Read back after writing. |
+| Input source lock | Text Input Source Services (`TISSelectInputSource`) | Reacts to the system change notification while QuietLock runs. The choice is remembered across launches. |
 
 - Every write is verified by reading the real value back. A cancelled or partial change shows the actual state and never reports success.
 - If another app or System Settings changes display sleep, QuietLock shows the new value and stops keeping the Mac awake instead of fighting the change.
 - Settings stay in place after QuietLock quits; only the keep-awake assertion ends.
+- The input source lock pauses while secure input is active (password fields), and makes at most 5 switches in 2 seconds so it never fights another app endlessly. To change input source yourself, pick it in the panel or turn the lock off.
 - **Never** does not prevent manual locking, closing the lid, low-battery sleep or managed policies. Screen saver settings enforced by an organization are shown as managed and cannot be changed.
 
 ## Privileges and security

@@ -21,6 +21,16 @@ private struct PreviewScreenSaverService: ScreenSaverSettingsServing {
     func setEnabled(_ enabled: Bool) async throws {}
 }
 
+@MainActor
+private final class PreviewInputSourceService: InputSourceServing {
+    let sources = [InputSource(id: "abc", name: "ABC"),
+                   InputSource(id: "pinyin", name: localized("Pinyin - Simplified", "简体拼音"))]
+    private(set) var currentID: String? = "pinyin"
+    let isSecureInputActive = false
+    func select(id: String) { currentID = id }
+    func startObserving(_ onChange: @escaping @MainActor () -> Void) {}
+}
+
 private struct UnavailablePowerService: PowerSettingsServing {
     func read() async throws -> PowerSnapshot { throw PowerSettingsError.readFailed }
     func apply(_ preset: LockPreset) async throws { throw PowerSettingsError.writeFailed }
@@ -95,13 +105,16 @@ struct RenderPreviews {
                 ? UnavailableScreenSaverService() : PreviewScreenSaverService(enabled: name != "quietlock-never")
             let saver = ScreenSaverSettingsModel(service: saverService)
             await saver.refresh()
+            let inputSource = InputSourceLockModel(service: PreviewInputSourceService(), defaults: defaults)
+            inputSource.setLocked(compact)
+            inputSource.refresh()
             var authorizationTask: Task<Void, Never>?
             if name == "quietlock-authorizing" {
                 authorizationTask = Task { await model.apply(.fiveMinutes) }
                 await authorizing.waitForAuthorization()
             }
             let appearance = NSAppearance(named: isDark ? .darkAqua : .aqua)!
-            let content = QuietLockPanel(model: model, screenSaver: saver,
+            let content = QuietLockPanel(model: model, screenSaver: saver, inputSource: inputSource,
                                         initialPage: name == "quietlock-help" ? .help : .controls)
                 .defaultAppStorage(defaults)
                 .environment(\.colorScheme, isDark ? .dark : .light)
@@ -141,20 +154,20 @@ struct RenderPreviews {
 
     @MainActor
     private static func renderCompactSheet(directory: URL) throws {
-        let image = NSImage(size: NSSize(width: 752, height: 500))
+        let image = NSImage(size: NSSize(width: 752, height: 574))
         image.lockFocus()
         NSColor(red: 0.055, green: 0.075, blue: 0.11, alpha: 1).setFill()
-        NSRect(x: 0, y: 0, width: 752, height: 500).fill()
+        NSRect(x: 0, y: 0, width: 752, height: 574).fill()
         for (name, x, title) in [
-            ("quietlock-dark-compact", CGFloat(24), localized("Dark · 344 × 420 pt", "深色 · 344 × 420pt")),
-            ("quietlock-compact", CGFloat(384), localized("Light · 344 × 420 pt", "浅色 · 344 × 420pt"))
+            ("quietlock-dark-compact", CGFloat(24), localized("Dark · 344 × 494 pt", "深色 · 344 × 494pt")),
+            ("quietlock-compact", CGFloat(384), localized("Light · 344 × 494 pt", "浅色 · 344 × 494pt"))
         ] {
             NSAttributedString(string: title, attributes: [
                 .font: NSFont.systemFont(ofSize: 11, weight: .medium),
                 .foregroundColor: NSColor.white.withAlphaComponent(0.65)
-            ]).draw(at: NSPoint(x: x + 2, y: 470))
+            ]).draw(at: NSPoint(x: x + 2, y: 544))
             NSImage(contentsOf: directory.appendingPathComponent("\(name).png"))!
-                .draw(in: NSRect(x: x, y: 30, width: 344, height: 420))
+                .draw(in: NSRect(x: x, y: 30, width: 344, height: 494))
         }
         image.unlockFocus()
         let bitmap = NSBitmapImageRep(data: image.tiffRepresentation!)!

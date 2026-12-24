@@ -76,7 +76,7 @@ struct ScreenSaverControls: View {
 }
 
 /// An accent-filled switch: the small system switch rendered both states in near-identical grey here.
-private struct AccentSwitchStyle: ToggleStyle {
+struct AccentSwitchStyle: ToggleStyle {
     @Environment(\.isEnabled) private var isEnabled
     @Environment(\.colorScheme) private var colorScheme
 
